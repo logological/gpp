@@ -197,6 +197,7 @@ typedef struct INPUTCONTEXT {
     char *malloced_buf; /* what was actually malloc-ed (buf may have shifted) */
     int len, bufsize;
     int lineno;
+    int previous_was_newline;
     char *filename;
     FILE *in;
     int argc;
@@ -842,11 +843,7 @@ void extendBuf(int pos) {
 }
 
 char getChar(int pos) {
-    static int lastchar = -666;
     int c;
-
-    if (lastchar == -666 && !strcmp(S->Meta.mEnd, "\n"))
-        lastchar = '\n';
 
     if (C->in == NULL ) {
         if (pos >= C->len)
@@ -859,9 +856,10 @@ char getChar(int pos) {
         do {
             c = fgetc(C->in);
         } while (c == 13);
-        if (lastchar == '\n')
+        /* A newline advances the next read in this file, not in an include. */
+        if (C->previous_was_newline)
             C->lineno++;
-        lastchar = c;
+        C->previous_was_newline = (c == '\n');
         if (c == EOF)
             c = 0;
         C->buf[C->len++] = (char) c;
@@ -1230,6 +1228,7 @@ void initthings(int argc, char **argv) {
     C->out->f = stdout;
     C->out->bufsize = 0;
     C->lineno = 1;
+    C->previous_was_newline = 0;
     isinput = isoutput = ismode = ishelp = hasmeta = usrmode = 0;
     endofoptions = 0;
     nincludedirs = 0;
@@ -2393,6 +2392,7 @@ static void DoInclude(char *file_name, int ignore_nonexistent) {
     C->filename = file_name;
     C->out = N->out;
     C->lineno = 1;
+    C->previous_was_newline = 0;
     C->bufsize = 80;
     C->len = 0;
     C->buf = C->malloced_buf = malloc(C->bufsize);

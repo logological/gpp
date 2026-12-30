@@ -10,3 +10,6 @@
 
 bin_PROGRAMS = gpp
 gpp_SOURCES = gpp.c
+
+TESTS = test-lines.sh
+EXTRA_DIST = $(TESTS)
